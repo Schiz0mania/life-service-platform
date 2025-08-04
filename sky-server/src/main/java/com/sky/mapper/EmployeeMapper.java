@@ -7,6 +7,9 @@ import com.sky.result.PageResult;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import java.time.LocalDateTime;
 
 @Mapper
 public interface EmployeeMapper {
@@ -30,4 +33,11 @@ public interface EmployeeMapper {
 
     //动态映射
     Page<Employee> pageQuery(EmployeePageQueryDTO employeePageQueryDTO);
+
+
+    @Select("select * from employee where id =#{id}")
+    Employee getById(long id);
+
+    //动态映射
+    void updateEmployee(Employee employee);
 }

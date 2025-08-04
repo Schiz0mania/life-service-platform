@@ -98,17 +98,39 @@ public class EmployeeController {
     @GetMapping("/page")
     public Result<PageResult> page(EmployeePageQueryDTO  employeePageQueryDTO) {
         log.info("员工分页查询:{}", employeePageQueryDTO);
-        //todo：这边name参数也会传入
 
         //获取数据
         PageResult pageResult = employeeService.pageQuery(employeePageQueryDTO);
 
-
-
         return Result.success(pageResult);
     }
 
+    @ApiOperation("员工账户启用、开启")
+    @PostMapping("/status/{status}")
+    public Result<String> updateStatus(@PathVariable Integer status, @RequestParam long id) {
+        log.info("员工账户:{},修改状态为{}",id,status);
+        //根据id修改status
+        employeeService.updateStatusById(id,status);
+        //todo:这里修改成功后自动刷新配置
+        return Result.success();
+    }
 
 
+    @ApiOperation("根据id查询员工")
+    @GetMapping("/{id}")
+    public Result<Employee> getById(@PathVariable long id) {
+        log.info("查询用户id:{}",id);
+        Employee employee=employeeService.getById(id);
+        return Result.success(employee);
 
+    }
+
+    @ApiOperation("编辑员工信息")
+    @PutMapping
+    public Result<String> updateEmployee(@RequestBody EmployeeDTO employeeDTO) {
+        log.info("编辑员工信息：{}",employeeDTO);
+        employeeService.updateEmployee(employeeDTO);
+        return Result.success();
+
+    }
 }

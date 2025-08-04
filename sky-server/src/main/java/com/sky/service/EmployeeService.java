@@ -17,4 +17,10 @@ public interface EmployeeService {
     Integer addEmployee(EmployeeDTO employeeDTO);
 
     PageResult pageQuery(EmployeePageQueryDTO employeePageQueryDTO);
+
+    void updateStatusById(long id, Integer status);
+
+    Employee getById(long id);
+
+    void updateEmployee(EmployeeDTO employeeDTO);
 }

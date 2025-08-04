@@ -124,5 +124,36 @@ public class EmployeeServiceImpl implements EmployeeService {
         return new PageResult(page.getTotal(),page.getResult());
     }
 
+    @Override
+    public void updateStatusById(long id, Integer status) {
+        // 此处统一update的持久层接口，传入一个Employee对象即可，只更新非空段
+        Employee employee = Employee.builder()
+                .id(id)
+                .status(status)
+                .build();
+        //此处不需要更新时间和更新用户
+        employeeMapper.updateEmployee(employee);
+
+        //完成修改后需要进行刷新页面吧
+    }
+
+    @Override
+    public Employee getById(long id) {
+
+        return employeeMapper.getById(id);
+    }
+
+    @Override
+    public void updateEmployee(EmployeeDTO employeeDTO) {
+        Employee employee = new Employee();
+        BeanUtils.copyProperties(employeeDTO,employee);
+        //修改 需要补齐字段，updatetime，updateuSER
+        employee.setUpdateTime(LocalDateTime.now());
+        employee.setUpdateUser(BaseContext.getCurrentId());
+
+        employeeMapper.updateEmployee(employee);
+
+    }
+
 
 }
