@@ -94,12 +94,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         // 补全其他字段
         employee.setPassword(DigestUtils.md5DigestAsHex(PasswordConstant.DEFAULT_PASSWORD.getBytes()));
         employee.setStatus(StatusConstant.ENABLE);
-        employee.setCreateTime(LocalDateTime.now());
-        employee.setUpdateTime(LocalDateTime.now());
+        //已调整为使用aop进行公共字段填充
 
-        //这两个字段需要读取当前用户的id信息，怎么实现呢
-        employee.setUpdateUser(BaseContext.getCurrentId());
-        employee.setCreateUser(BaseContext.getCurrentId());
+//        employee.setCreateTime(LocalDateTime.now());
+//        employee.setUpdateTime(LocalDateTime.now());
+//
+//        //这两个字段需要读取当前用户的id信息，怎么实现呢
+//        employee.setUpdateUser(BaseContext.getCurrentId());
+//        employee.setCreateUser(BaseContext.getCurrentId());
 
         //提交
         return employeeMapper.addEmployee(employee);
@@ -131,7 +133,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .id(id)
                 .status(status)
                 .build();
-        //此处不需要更新时间和更新用户
+        //此处不需要更新时间和更新用户 已调整为使用aop进行公共字段填充
         employeeMapper.updateEmployee(employee);
 
         //完成修改后需要进行刷新页面吧
@@ -147,9 +149,9 @@ public class EmployeeServiceImpl implements EmployeeService {
     public void updateEmployee(EmployeeDTO employeeDTO) {
         Employee employee = new Employee();
         BeanUtils.copyProperties(employeeDTO,employee);
-        //修改 需要补齐字段，updatetime，updateuSER
-        employee.setUpdateTime(LocalDateTime.now());
-        employee.setUpdateUser(BaseContext.getCurrentId());
+        //修改 需要补齐字段，updatetime，updateuSER 已调整为使用aop进行公共字段填充
+        //employee.setUpdateTime(LocalDateTime.now());
+        //employee.setUpdateUser(BaseContext.getCurrentId());
 
         employeeMapper.updateEmployee(employee);
 

@@ -35,13 +35,13 @@
             <if test="status != null">
                 status = #{status},
             </if>
-            <if test="updateTime != null">
+            <if test="createTime != null">
                 create_time = #{createTime},
             </if>
             <if test="updateTime != null">
                 update_time = #{updateTime},
             </if>
-            <if test="status != null">
+            <if test="createUser != null">
                 create_user = #{createUser},
             </if>
             <if test="updateUser != null">
