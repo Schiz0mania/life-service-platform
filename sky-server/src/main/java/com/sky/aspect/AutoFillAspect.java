@@ -32,7 +32,6 @@ public class AutoFillAspect {
     public void autoFillPointCut(){
 
     }
-
     /*
     * 通知，前置通知进行公共字段赋值（创建时间，更新时间，创建用户，更新用户字段）
     * */
@@ -77,11 +76,8 @@ public class AutoFillAspect {
             Method setUpdateTime = entity.getClass().getDeclaredMethod(AutoFillConstant.SET_UPDATE_TIME,LocalDateTime.class);
             Method setUpdateUser = entity.getClass().getDeclaredMethod(AutoFillConstant.SET_UPDATE_USER,Long.class);
             //通过反射进行赋值
-
             setUpdateTime.invoke(entity,now);
             setUpdateUser.invoke(entity,currentId);
-
-            //todo:每次update，后创建时间会被置空
 
 
         }
