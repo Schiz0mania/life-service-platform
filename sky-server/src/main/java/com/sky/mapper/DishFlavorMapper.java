@@ -18,4 +18,8 @@ public interface DishFlavorMapper {
 
 
     void deleteByDishIds(List<Long> dishIds);
+
+    List<DishFlavor> getFlavorsByDishId(Long DishId);
+
+    void deleteByDishId(Long DishId);
 }

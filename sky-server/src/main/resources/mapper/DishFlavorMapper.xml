@@ -20,5 +20,12 @@
 
     </delete>
 
+    <delete id="deleteByDishId" parameterType="java.lang.Long">
+        delete from dish_flavor where dish_id = #{DishId}
+    </delete>
+    <select id="getFlavorsByDishId" resultType="com.sky.entity.DishFlavor" parameterType="java.lang.Long">
+        select * from dish_flavor where dish_id = #{DishId}
+    </select>
+
 
 </mapper>

@@ -63,9 +63,6 @@ public class DishServiceImpl implements DishService {
 
         }
 
-
-
-
     }
 
     @Override
@@ -109,6 +106,52 @@ public class DishServiceImpl implements DishService {
         dishFlavorMapper.deleteByDishIds(ids);
         //todo:这边删除，不需要从oss下撤下图片么，应该要加吧
 
+
+
+    }
+
+    @Override
+    public DishVO getDishWithFlavorById(Long id) {
+        // 获取dish,这里需要菜品名称对应
+        Dish dish=dishMapper.getById(id);
+        DishVO dishVO=new DishVO();
+        BeanUtils.copyProperties(dish,dishVO);
+
+        //其次获取dish flavors
+        List<DishFlavor> dishFlavors=dishFlavorMapper.getFlavorsByDishId(id);
+        dishVO.setFlavors(dishFlavors);
+
+
+        return dishVO;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateDishWithFlavor(DishDTO dishDTO) {
+        Dish dish=new Dish();
+        BeanUtils.copyProperties(dishDTO,dish);
+
+        //更新两张表
+        //更新dish
+        dishMapper.updateDish(dish);
+
+
+
+        //更新dish_flavor表，先全删除，再插入
+        //更具dish id，删除
+        dishFlavorMapper.deleteByDishId(dishDTO.getId());
+
+        //------------dish_flavor插入n个口味
+        List<DishFlavor> dishFlavors = dishDTO.getFlavors();
+
+
+        if(dishFlavors!=null&& dishFlavors.size()>0){
+
+            dishFlavors.forEach(dishFlavor->{
+                dishFlavor.setDishId(dishDTO.getId());//此处id需要上面插入后返回
+            });
+            dishFlavorMapper.insertBatch(dishFlavors);
+        }
 
 
     }

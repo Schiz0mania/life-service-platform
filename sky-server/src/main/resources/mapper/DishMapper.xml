@@ -13,6 +13,21 @@
 
 
     </insert>
+
+    <update id="updateDish" parameterType="com.sky.entity.Dish">
+update dish
+        <set>
+            <if test="name != null "> name = #{name},</if>
+            <if test="categoryId != null "> category_id= #{categoryId},</if>
+            <if test="price != null "> price = #{price},</if>
+            <if test="image != null "> image= #{image},</if>
+            <if test="description != null ">description = #{description},</if>
+            <if test="status != null ">status = #{status},</if>
+
+        </set>
+        where id = #{id}
+    </update>
+
     <select id="page" resultType="com.sky.vo.DishVO">
         select dish.* ,category.name as categoryName from dish LEFT JOIN category ON dish.category_id = category.id
                  <where>
