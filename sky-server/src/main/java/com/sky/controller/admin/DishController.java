@@ -12,9 +12,11 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 
 @RestController
@@ -25,11 +27,18 @@ public class DishController {
     @Autowired
     private DishService dishService;
 
+    @Autowired
+    private RedisTemplate redisTemplate;
+
     @ApiOperation("新增菜品")
     @PostMapping
     public Result addDish(@RequestBody DishDTO dishDTO) {
         log.info("新增菜品：{}", dishDTO);
         dishService.addDishWithFlavor(dishDTO);
+
+        String key="dish_"+dishDTO.getCategoryId();
+        cleanCache(key);
+
         return Result.success();
     }
 
@@ -47,6 +56,8 @@ public class DishController {
 
         dishService.deleteBatch(ids);
 
+        //全部清理
+        cleanCache("dish_*");
 
 
         return Result.success();
@@ -66,6 +77,8 @@ public class DishController {
     public Result updateDish(@RequestBody DishDTO dishDTO) {
         log.info("修改菜品：{}", dishDTO);
         dishService.updateDishWithFlavor(dishDTO);
+        //全部清理
+        cleanCache("dish_*");
         return Result.success();
 
     }
@@ -86,6 +99,29 @@ public class DishController {
         List<DishVO> list = dishService.listWithFlavor(dish);
 
         return Result.success(list);
+    }
+
+
+    @ApiOperation("菜品起售停售")
+    @PostMapping("/status/{status}")
+    public Result updateDishStatus(@PathVariable Integer status, @RequestParam Long id) {
+        log.info("菜品id:{},修改状态为{}",id,status);
+        dishService.updateStatusById(id,status);
+
+
+        //todo:这里也要清除缓存吧
+        cleanCache("dish_*");
+        return Result.success();
+
+    }
+
+    /*
+     * 清理缓存数据
+     * */
+    private void cleanCache(String pattern){
+        log.info("删除缓存keys:{}",pattern);
+        Set keys = redisTemplate.keys(pattern);
+        redisTemplate.delete(keys);
     }
 
 

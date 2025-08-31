@@ -26,4 +26,6 @@ public interface DishService {
 
 
     List<DishVO> listWithFlavor(Dish dish);
+
+    void updateStatusById(Long id, Integer status);
 }

@@ -49,25 +49,37 @@
                 #{createUser}, #{updateUser})
     </insert>
 
-    <update id="update">
+    <update id="update" parameterType="Setmeal">
         update setmeal
         <set>
-            <if test="categoryId != null "> category_id= #{categoryId},
+            <if test="name != null">
+                name = #{name},
             </if>
-            <if test="price != null "> name = #{name},
+            <if test="categoryId != null">
+                category_id = #{categoryId},
             </if>
-            <if test="image != null "> price= #{price},
+            <if test="price != null">
+                price = #{price},
             </if>
-            <if test="description != null ">description = #{description},
+            <if test="status != null">
+                status = #{status},
             </if>
-            <if test="status != null ">status = #{status},
+            <if test="description != null">
+                description = #{description},
             </if>
-            <if test="updateTime != null ">update_time = #{updateTime},</if>
-            <if test="updateUser != null ">update_user = #{updateUser},</if>
-
+            <if test="image != null">
+                image = #{image},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="updateUser != null">
+                update_user = #{updateUser}
+            </if>
         </set>
-            where id = #{id}
+        where id = #{id}
     </update>
+
 
 
 </mapper>
