@@ -3,7 +3,6 @@ package com.sky.mapper;
 import com.github.pagehelper.Page;
 import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.entity.Orders;
-import com.sky.vo.OrderVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
@@ -30,4 +29,6 @@ public interface OrderMapper {
 
     @Select("select * from sky_take_out.orders where id=#{orderId}")
     Orders getByOrderId(Integer orderId);
+
+
 }

@@ -50,7 +50,15 @@
             <if test="status != null and status != ''">
                 and status = #{status}
             </if>
-            and user_id = #{userId}
+            <if test="userId != null and userId != ''">
+                and user_id = #{userId}
+            </if>
+            <if test="phone != null and phone != ''">
+                AND phone LIKE CONCAT('%', #{phone}, '%')
+            </if>
+            <if test="beginTime != null and endTime != null">
+                and order_time BETWEEN #{begintime} AND #{endtime}
+            </if>
         </where>
         order by order_time desc
     </select>

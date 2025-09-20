@@ -3,6 +3,7 @@ package com.sky.service.impl;
 import com.alibaba.fastjson.JSONObject;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
+import com.github.xiaoymin.knife4j.core.util.CollectionUtils;
 import com.sky.constant.MessageConstant;
 import com.sky.context.BaseContext;
 import com.sky.dto.OrdersPageQueryDTO;
@@ -165,6 +166,10 @@ public class OrderServiceImpl implements OrderService {
 
     }
 
+
+    /**
+     * 用户端-页面查询
+     */
     @Override
     public PageResult pageQuery4User(int page, int pageSize, Integer status) {
         PageHelper.startPage(page, pageSize);
@@ -203,6 +208,9 @@ public class OrderServiceImpl implements OrderService {
 
     }
 
+    /**
+     * 用户端-订单详细
+     */
     @Override
     public OrderVO orderDetails(Integer orderId) {
 
@@ -219,6 +227,9 @@ public class OrderServiceImpl implements OrderService {
         return orderVO;
     }
 
+    /**
+     * 用户端-取消订单
+     */
     @Override
     public void cancel(Integer orderId) {
 //        - 待支付1和待接单2状态下，用户可直接取消订单 1,2直接取消
@@ -253,6 +264,9 @@ public class OrderServiceImpl implements OrderService {
 
     }
 
+    /**
+     * 用户端-再来一单
+     * */
     @Override
     public void repetitionOrder(Long orderId) {
         //把当前这个order的菜品加入购物车
@@ -270,6 +284,66 @@ public class OrderServiceImpl implements OrderService {
 
         //插
         shoppingCartMapper.insertBatch(shoppingCartList);
+
+    }
+
+    /**
+     * 客户端-订单页面查询
+     */
+    @Override
+    public PageResult conditionSearch(OrdersPageQueryDTO ordersPageQueryDTO) {
+        PageHelper.startPage(ordersPageQueryDTO.getPage(), ordersPageQueryDTO.getPageSize());
+        // 查 order
+        Page<Orders> page = orderMapper.pageQuery(ordersPageQueryDTO);
+
+        // 封装为 orderVo
+        List<OrderVO> orderVOList = getOrderVOList(page);
+
+
+
+        return new PageResult(page.getTotal(),orderVOList);
+    }
+
+    /**
+     * 客户端 - order转ordervo
+     */
+    private List<OrderVO> getOrderVOList(Page<Orders> page) {
+        List<OrderVO> orderVOList = new ArrayList<>();
+
+        List<Orders> ordersList = page.getResult();
+        if (!CollectionUtils.isEmpty(ordersList)) {
+            for (Orders orders : ordersList) {
+
+                OrderVO orderVO = new OrderVO();
+                BeanUtils.copyProperties(orders, orderVO);
+                //转化 orderDetailList 转字符 添加到 orderDishes
+                String orderDishes = getOrderDishesStr(orders);
+
+                // 将订单菜品信息封装到orderVO中，并添加到orderVOList
+                orderVO.setOrderDishes(orderDishes);
+                orderVOList.add(orderVO);
+            }
+        }
+        return orderVOList;
+
+
+    }
+    /**
+     * 客户端-ordervo orderDishes 补齐
+     */
+    private String getOrderDishesStr(Orders orders) {
+        // 查order_detial
+        List<OrderDetail> orderDetailList = orderDetailMapper.getByOrderId(orders.getId());
+        // 拼接
+        // 将每一条订单菜品信息拼接为字符串（格式：宫保鸡丁*3；）
+        List<String> orderDishList = orderDetailList.stream().map(x -> {
+            String orderDish = x.getName() + "*" + x.getNumber() + ";";
+            return orderDish;
+        }).collect(Collectors.toList());
+
+        // 将该订单对应的所有菜品信息拼接在一起
+        return String.join("", orderDishList);
+
 
     }
 
