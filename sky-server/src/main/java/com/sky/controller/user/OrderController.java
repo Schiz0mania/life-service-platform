@@ -80,7 +80,7 @@ public class OrderController {
      */
     @GetMapping("/orderDetail/{orderId}")
     @ApiOperation("查询单个订单详情")
-    public Result<OrderVO>  orderDetail(@PathVariable("orderId") Integer orderId){
+    public Result<OrderVO>  orderDetail(@PathVariable("orderId") Long orderId){
         log.info("查询订单详情：{}",orderId);
         OrderVO orderVO=orderService.orderDetails(orderId);
         return Result.success(orderVO);
@@ -93,7 +93,7 @@ public class OrderController {
      */
     @PutMapping("/cancel/{orderId}")
     @ApiOperation("取消指定订单")
-    public Result cancel(@PathVariable("orderId") Integer orderId){
+    public Result cancel(@PathVariable("orderId") Long orderId){
         orderService.cancel(orderId);
         return Result.success(Result.success());
     }

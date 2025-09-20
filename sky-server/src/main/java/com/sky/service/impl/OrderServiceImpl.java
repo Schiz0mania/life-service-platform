@@ -6,9 +6,7 @@ import com.github.pagehelper.PageHelper;
 import com.github.xiaoymin.knife4j.core.util.CollectionUtils;
 import com.sky.constant.MessageConstant;
 import com.sky.context.BaseContext;
-import com.sky.dto.OrdersPageQueryDTO;
-import com.sky.dto.OrdersPaymentDTO;
-import com.sky.dto.OrdersSubmitDTO;
+import com.sky.dto.*;
 import com.sky.entity.*;
 import com.sky.exception.AddressBookBusinessException;
 import com.sky.exception.OrderBusinessException;
@@ -18,10 +16,13 @@ import com.sky.result.PageResult;
 import com.sky.service.OrderService;
 import com.sky.utils.WeChatPayUtil;
 import com.sky.vo.OrderPaymentVO;
+import com.sky.vo.OrderStatisticsVO;
 import com.sky.vo.OrderSubmitVO;
 import com.sky.vo.OrderVO;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,9 +30,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class OrderServiceImpl implements OrderService {
     @Autowired
     private OrderMapper orderMapper;
@@ -212,7 +215,7 @@ public class OrderServiceImpl implements OrderService {
      * 用户端-订单详细
      */
     @Override
-    public OrderVO orderDetails(Integer orderId) {
+    public OrderVO orderDetails(Long orderId) {
 
         //根据id查orders
         Orders order=orderMapper.getByOrderId(orderId);
@@ -231,7 +234,7 @@ public class OrderServiceImpl implements OrderService {
      * 用户端-取消订单
      */
     @Override
-    public void cancel(Integer orderId) {
+    public void cancel(Long orderId) {
 //        - 待支付1和待接单2状态下，用户可直接取消订单 1,2直接取消
 //        - 商家已接单状态下，用户取消订单需电话沟通商家 3 需要电话沟通
 //        - 派送中状态下，用户取消订单需电话沟通商家  4 需要电话沟通
@@ -248,6 +251,7 @@ public class OrderServiceImpl implements OrderService {
            }
            if(orderStatus == Orders.TO_BE_CONFIRMED){
                 //退款
+               log.info("用户退款");
                order.setPayStatus(Orders.REFUND);
             }
            //更新相关字段
@@ -302,6 +306,110 @@ public class OrderServiceImpl implements OrderService {
 
 
         return new PageResult(page.getTotal(),orderVOList);
+    }
+
+    @Override
+    public OrderStatisticsVO statistics() {
+        //查 order 表，获取各个状态的计数
+        Integer toBeConfirmed = orderMapper.countStatus(Orders.TO_BE_CONFIRMED);
+        Integer confirmed = orderMapper.countStatus(Orders.CONFIRMED);
+        Integer deliveryInProgress= orderMapper.countStatus(Orders.DELIVERY_IN_PROGRESS);
+
+        //封装vo
+        OrderStatisticsVO orderStatisticsVO = new OrderStatisticsVO();
+        orderStatisticsVO.setToBeConfirmed(toBeConfirmed);
+        orderStatisticsVO.setConfirmed(confirmed);
+        orderStatisticsVO.setDeliveryInProgress(deliveryInProgress);
+
+        return orderStatisticsVO;
+    }
+
+    @Override
+    public void confirmOrder(OrdersConfirmDTO ordersConfirmDTO) {
+        Orders order = new Orders();
+        order.setId(ordersConfirmDTO.getId());
+        order.setStatus(Orders.CONFIRMED);
+        orderMapper.update(order);
+    }
+
+    @Override
+    public void rejectOrder(OrdersRejectionDTO ordersRejectionDTO) {
+        // 只有待接单，才可以拒绝
+        //需要指定拒绝原因
+        // 若已完成支付需要退款
+        //先查
+        Orders orderDB = orderMapper.getByOrderId(ordersRejectionDTO.getId());
+        if(orderDB == null){
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }else{
+            if(orderDB.getStatus()!=Orders.TO_BE_CONFIRMED){
+                throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+            }else{
+                // 可以拒单
+                Orders order = new Orders();
+                //先看退不退款
+                if(Objects.equals(orderDB.getPayStatus(), Orders.PAID)){
+
+                    log.info("用户退款");
+                    order.setPayStatus(Orders.REFUND);
+                }
+
+                //取消订单，修改状态，和原因
+                order.setId(orderDB.getId());
+                order.setStatus(Orders.CANCELLED);
+                order.setRejectionReason(ordersRejectionDTO.getRejectionReason());
+                order.setCancelTime(LocalDateTime.now());
+                orderMapper.update(order);
+            }
+        }
+
+
+    }
+
+    @Override
+    public void deliverOrder(Long orderId) {
+//        - 派送订单其实就是将订单状态修改为“派送中”
+//        - 只有状态为“待派送”的订单可以执行派送订单操作
+
+        Orders orderDB = orderMapper.getByOrderId(orderId);
+        if(orderDB == null){
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }else{
+            if(!Objects.equals(orderDB.getStatus(), Orders.CONFIRMED)){
+                throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+            }else{
+                //更新状态
+                Orders order = new Orders();
+                order.setId(orderId);
+                order.setStatus(Orders.DELIVERY_IN_PROGRESS);
+                orderMapper.update(order);
+            }
+
+
+        }
+    }
+
+    @Override
+    public void completeOrder(Long orderId) {
+//
+//        - 完成订单其实就是将订单状态修改为“已完成”
+//        - 只有状态为“派送中”的订单可以执行订单完成操作
+        Orders orderDB = orderMapper.getByOrderId(orderId);
+        if(orderDB == null){
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }else{
+            if(!Objects.equals(orderDB.getStatus(), Orders.DELIVERY_IN_PROGRESS)){
+                throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+            }else{
+                Orders order = new Orders();
+                order.setId(orderId);
+                order.setStatus(Orders.COMPLETED);
+                order.setDeliveryTime(LocalDateTime.now());
+                orderMapper.update(order);
+
+            }
+        }
+
     }
 
     /**
