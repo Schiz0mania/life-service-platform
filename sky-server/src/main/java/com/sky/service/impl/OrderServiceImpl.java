@@ -1,8 +1,11 @@
 package com.sky.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
 import com.sky.constant.MessageConstant;
 import com.sky.context.BaseContext;
+import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.dto.OrdersPaymentDTO;
 import com.sky.dto.OrdersSubmitDTO;
 import com.sky.entity.*;
@@ -10,10 +13,12 @@ import com.sky.exception.AddressBookBusinessException;
 import com.sky.exception.OrderBusinessException;
 import com.sky.exception.ShoppingCartBusinessException;
 import com.sky.mapper.*;
+import com.sky.result.PageResult;
 import com.sky.service.OrderService;
 import com.sky.utils.WeChatPayUtil;
 import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderSubmitVO;
+import com.sky.vo.OrderVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +28,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -105,8 +111,6 @@ public class OrderServiceImpl implements OrderService {
         return orderSubmitVO;
     }
 
-
-
     /**
      * 订单支付
      *
@@ -161,6 +165,113 @@ public class OrderServiceImpl implements OrderService {
 
     }
 
+    @Override
+    public PageResult pageQuery4User(int page, int pageSize, Integer status) {
+        PageHelper.startPage(page, pageSize);
+
+        //根据用户id查询订单 orders
+
+        // OrdersPageQueryDTO
+        OrdersPageQueryDTO ordersPageQueryDTO = new OrdersPageQueryDTO();
+        ordersPageQueryDTO.setPage(page);
+        ordersPageQueryDTO.setPageSize(pageSize);
+        ordersPageQueryDTO.setStatus(status);
+        ordersPageQueryDTO.setUserId(BaseContext.getCurrentId());
+
+        //查询orders表
+        Page<Orders> ordersPage=orderMapper.pageQuery(ordersPageQueryDTO);
+
+        //查询每个orders的order——detail
+        List<OrderVO> orderVOList = new ArrayList();
+        if(ordersPage != null && ordersPage.getTotal() > 0){
+            for(Orders order:ordersPage){
+                Long orderId = order.getId();
+                //查询order_detail
+                List<OrderDetail> orderDetailList=orderDetailMapper.getByOrderId(orderId);
+
+                //封装为vo
+                OrderVO orderVO = new OrderVO();
+                BeanUtils.copyProperties(order,orderVO);
+                orderVO.setOrderDetailList(orderDetailList);
+
+                orderVOList.add(orderVO);
+            }
+        }
+
+        return new PageResult(orderVOList.size(),orderVOList);
+
+
+    }
+
+    @Override
+    public OrderVO orderDetails(Integer orderId) {
+
+        //根据id查orders
+        Orders order=orderMapper.getByOrderId(orderId);
+        // 查orders_detail
+        List<OrderDetail> orderDetailList=orderDetailMapper.getByOrderId(order.getId());
+        //封装
+        OrderVO orderVO = new OrderVO();
+        BeanUtils.copyProperties(order,orderVO);
+        orderVO.setOrderDetailList(orderDetailList);
+
+
+        return orderVO;
+    }
+
+    @Override
+    public void cancel(Integer orderId) {
+//        - 待支付1和待接单2状态下，用户可直接取消订单 1,2直接取消
+//        - 商家已接单状态下，用户取消订单需电话沟通商家 3 需要电话沟通
+//        - 派送中状态下，用户取消订单需电话沟通商家  4 需要电话沟通
+//        - 如果在待接单状态下取消订单，需要给用户退款   2 还需要退款
+//        - 取消订单后需要将订单状态修改为“已取消”
+        // 首先查
+        Orders order=orderMapper.getByOrderId(orderId);
+        if(order!=null){
+           Integer orderStatus=order.getStatus();
+            //订单状态 1待付款 2待接单 3已接单 4派送中 5已完成 6已取消
+           if(orderStatus > 2){
+               //不可取消
+               throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+           }
+           if(orderStatus == Orders.TO_BE_CONFIRMED){
+                //退款
+               order.setPayStatus(Orders.REFUND);
+            }
+           //更新相关字段
+           order.setStatus(Orders.CANCELLED);
+           order.setCancelReason("用户自行取消");
+           order.setCancelTime(LocalDateTime.now());
+           orderMapper.update(order);
+
+
+        }else{
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+
+    }
+
+    @Override
+    public void repetitionOrder(Long orderId) {
+        //把当前这个order的菜品加入购物车
+        // 查对应的order——detail
+        List<OrderDetail> orderDetails=orderDetailMapper.getByOrderId(orderId);
+        // detail转成购物车对象
+        List<ShoppingCart> shoppingCartList = orderDetails.stream().map(x -> {
+            ShoppingCart shoppingCart = new ShoppingCart();
+            BeanUtils.copyProperties(x, shoppingCart, "id");
+            shoppingCart.setUserId(BaseContext.getCurrentId());
+            shoppingCart.setCreateTime(LocalDateTime.now());
+
+            return shoppingCart;
+        }).collect(Collectors.toList());
+
+        //插
+        shoppingCartMapper.insertBatch(shoppingCartList);
+
+    }
 
 
 }
