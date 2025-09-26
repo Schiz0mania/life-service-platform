@@ -114,5 +114,18 @@ public class OrderController {
 
 
 
+    /**
+     * 催单
+     *
+     *
+     */
+    @GetMapping("/reminder/{orderId}")
+    @ApiOperation("用户再来一单")
+    public Result reminder(@PathVariable("orderId") Long orderId){
+        orderService.reminder(orderId);
+        return Result.success();
+    }
+
+
 
 }

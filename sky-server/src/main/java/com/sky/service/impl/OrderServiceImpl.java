@@ -19,6 +19,7 @@ import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderStatisticsVO;
 import com.sky.vo.OrderSubmitVO;
 import com.sky.vo.OrderVO;
+import com.sky.websocket.WebSocketServer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,9 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,7 +52,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Autowired
     private WeChatPayUtil weChatPayUtil;
-
+    @Autowired
+    private WebSocketServer webSocketServer;
 
 
     @Override
@@ -163,6 +163,17 @@ public class OrderServiceImpl implements OrderService {
                 .build();
 
         orderMapper.update(orders);
+
+        // 通知接单
+        Map map=new HashMap();
+        map.put("type",1);//1表示来单提示 2表示客户催单
+        map.put("orderId",ordersDB.getId());
+        map.put("content","订单号:"+outTradeNo);
+
+
+        String json = JSONObject.toJSONString(map);
+        log.info("通知接单：{}",json);
+        webSocketServer.sendToAllClient(json);
 
 
 
@@ -409,6 +420,26 @@ public class OrderServiceImpl implements OrderService {
 
             }
         }
+
+    }
+
+    @Override
+    public void reminder(Long orderId) {
+        //先查是否存在
+        Orders orderDB= orderMapper.getByOrderId(orderId);
+        if(orderDB == null){
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        //提醒
+        // 通知接单
+        Map map=new HashMap();
+        map.put("type",2);//1表示来单提示 2表示客户催单
+        map.put("orderId",orderDB.getId());
+        map.put("content","订单号:"+orderDB.getNumber());
+
+        String json = JSONObject.toJSONString(map);
+        log.info("通知接单：{}",json);
+        webSocketServer.sendToAllClient(json);
 
     }
 

@@ -43,4 +43,6 @@ public interface OrderService {
     void deliverOrder(Long orderId);
 
     void completeOrder(Long orderId);
+
+    void reminder(Long orderId);
 }
