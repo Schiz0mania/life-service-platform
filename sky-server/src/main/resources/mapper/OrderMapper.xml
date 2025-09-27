@@ -63,6 +63,57 @@
         order by order_time desc
     </select>
 
+    <select id="sumByMap" resultType="double">
+        select sum(amount) from orders
+        <where>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+            <if test="beginTime != null ">
+                and order_time &gt; #{beginTime}
+            </if>
+            <if test="endTime != null ">
+                and order_time &lt; #{endTime}
+            </if>
+        </where>
+        order by order_time desc
+    </select>
+
+    <select id="getSumByMap" resultType="java.lang.Integer">
+        select count(id) from orders
+        <where>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+            <if test="beginTime != null ">
+                and order_time &gt; #{beginTime}
+            </if>
+            <if test="endTime != null ">
+                and order_time &lt; #{endTime}
+            </if>
+        </where>
+
+    </select>
+
+
+    <select id="getSalesTop10" resultType="com.sky.dto.GoodsSalesDTO">
+        select od.name,sum(od.number) as number
+        from order_detail as od , orders as o
+        where
+            od.order_id = o.id and status = 5
+            <if test="beginTime != null ">
+                and order_time &gt; #{beginTime}
+            </if>
+            <if test="endTime != null ">
+                and order_time &lt; #{endTime}
+            </if>
+        group by od.name
+        order by number desc
+        limit 0,10
+    </select>
+
+
+
 
 
 </mapper>

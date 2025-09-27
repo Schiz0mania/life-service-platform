@@ -1,6 +1,7 @@
 package com.sky.mapper;
 
 import com.github.pagehelper.Page;
+import com.sky.dto.GoodsSalesDTO;
 import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.Mapper;
@@ -8,6 +9,7 @@ import org.apache.ibatis.annotations.Select;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface OrderMapper {
@@ -38,4 +40,13 @@ public interface OrderMapper {
 
     @Select("select * from orders where status=#{status} and order_time < #{timeOut}")
     List<Orders> getByStatusAndOrderTime(Integer status, LocalDateTime timeOut);
+
+
+    Double sumByMap(Map map);
+
+    Integer getSumByMap(Map map);
+
+
+    List<GoodsSalesDTO> getSalesTop10(Map map);
+    // 这里由于dto属性名称必须对应，所以多表联查里面的别名必须与之对应
 }
