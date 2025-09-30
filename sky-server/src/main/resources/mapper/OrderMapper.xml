@@ -79,7 +79,7 @@
         order by order_time desc
     </select>
 
-    <select id="getSumByMap" resultType="java.lang.Integer">
+    <select id="getCountByMap" resultType="java.lang.Integer">
         select count(id) from orders
         <where>
             <if test="status != null and status != ''">

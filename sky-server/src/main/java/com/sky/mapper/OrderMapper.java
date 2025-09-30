@@ -44,7 +44,7 @@ public interface OrderMapper {
 
     Double sumByMap(Map map);
 
-    Integer getSumByMap(Map map);
+    Integer getCountByMap(Map map);
 
 
     List<GoodsSalesDTO> getSalesTop10(Map map);

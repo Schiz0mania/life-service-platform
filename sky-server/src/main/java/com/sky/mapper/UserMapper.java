@@ -23,5 +23,5 @@ public interface UserMapper {
     @Select("select * from user where id=#{userId}")
     User getById(Long userId);
 
-    Integer getSumByMap(Map map);
+    Integer getCountByMap(Map map);
 }

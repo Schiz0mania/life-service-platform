@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 
 @RestController("adminReportController")
@@ -78,5 +79,15 @@ public class ReportController {
             @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate end) {
         log.info("统计{}到{}的销量前十的菜品", begin, end);
         return Result.success(reportService.getsaleTop10Statistics(begin, end));
+    }
+
+    /**
+     * 数据导出
+     */
+    @GetMapping("/export")
+    @ApiOperation("数据导出")
+    public void export(HttpServletResponse response) {
+        log.info("导出近30天的数据");
+        reportService.exportBussinessDate(response);
     }
 }
